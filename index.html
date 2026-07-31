@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MITRE ATT&CK - Mind Map & Portail Éducatif Interactif</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyber: {
+              950: '#030712',
+              900: '#0b1329',
+              800: '#1c2541',
+              700: '#3a506b',
+              emerald: '#10b981',
+              cyan: '#06b6d4',
+              red: '#ef4444',
+              yellow: '#f59e0b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Markmap dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/markmap-view"></script>
+  <script src="https://cdn.jsdelivr.net/npm/markmap-autoloader"></script>
+  <style>
+    /* Styling overrides for markmap to match cyber dark mode */
+    .markmap {
+      background-color: #0b1329;
+      border-radius: 0.75rem;
+      border: 1px solid #1c2541;
+    }
+    .markmap svg {
+      width: 100%;
+      height: 100%;
+    }
+    .markmap-g text {
+      fill: #e2e8f0 !important;
+      font-family: ui-sans-serif, system-ui, sans-serif !important;
+      font-weight: 500;
+    }
+    .markmap-g path {
+      stroke-width: 2.5px !important;
+    }
+    /* Simple custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #030712;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1c2541;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3a506b;
+    }
+  </style>
+</head>
+<body class="bg-cyber-950 text-slate-100 font-sans min-h-screen selection:bg-cyber-cyan selection:text-cyber-950"
+      x-data="{ 
+        currentTab: 'mindmap', 
+        searchQuery: '',
+        activeTactic: null,
+        quizStarted: false,
+        quizStep: 0,
+        quizScore: 0,
+        quizFinished: false,
+        selectedAnswer: null,
+        answerChecked: false,
+        quizQuestions: [
+          {
+            id: 1,
+            q: 'Un attaquant envoie un e-mail contenant une pièce jointe PDF piégée avec un exploit à un employé de la comptabilité. L\'employé ouvre le fichier et l\'exploit s\'exécute en arrière-plan. Quelles sont les deux tactiques MITRE ATT&CK illustrées successivement par cette action ?',
+            options: [
+              { id: 'A', text: 'Reconnaissance et Persistance' },
+              { id: 'B', text: 'Accès Initial (Initial Access) et Exécution (Execution)' },
+              { id: 'C', text: 'Accès aux Identifiants (Credential Access) et Déplacement Latéral' },
+              { id: 'D', text: 'Évasion de Défenses et Impact' }
+            ],
+            correct: 'B',
+            explain: 'L\'envoi de la pièce jointe de phishing représente la tactique d\'Accès Initial (entrer dans le réseau cible). L\'ouverture du PDF qui déclenche l\'exécution de l\'exploit fait partie de la tactique d\'Exécution (faire tourner du code malveillant).'
+          },
+          {
+            id: 2,
+            q: 'Après avoir compromis un poste Windows, l\'attaquant configure un script PowerShell malveillant dans le Registre Windows sous la clé Run (démarrage automatique) afin que la connexion se rétablisse d\'elle-même à chaque démarrage du PC. De quelle tactique s\'agit-il ?',
+            options: [
+              { id: 'A', text: 'Élévation de Privilèges' },
+              { id: 'B', text: 'Commandement & Contrôle (C2)' },
+              { id: 'C', text: 'Persistance (Persistence)' },
+              { id: 'D', text: 'Exfiltration' }
+            ],
+            correct: 'C',
+            explain: 'La Persistance consiste en toutes les techniques utilisées par les attaquants pour maintenir leur accès aux systèmes d\'exploitation, même après des redémarrages, des pertes de connexion ou des changements d\'identifiants. La clé de registre Run est l\'un des mécanismes les plus connus.'
+          },
+          {
+            id: 3,
+            q: 'Un cybercriminel utilise l\'outil Mimikatz pour lire le processus système Windows LSASS (Local Security Authority Subsystem Service) afin d\'en extraire les hashs et mots de passe d\'administrateurs en clair en mémoire. Quelle tactique est en œuvre ?',
+            options: [
+              { id: 'A', text: 'Accès aux Identifiants (Credential Access)' },
+              { id: 'B', text: 'Découverte (Discovery)' },
+              { id: 'C', text: 'Déplacement Latéral' },
+              { id: 'D', text: 'Impact' }
+            ],
+            correct: 'A',
+            explain: 'La lecture des mots de passe ou hashs de la mémoire LSASS (OS Credential Dumping) fait partie intégrante de la tactique Accès aux Identifiants, dont le but est d\'obtenir des comptes valides pour étendre le contrôle sur d\'autres machines.'
+          },
+          {
+            id: 4,
+            q: 'Un ransomware chiffre l\'intégralité des serveurs de fichiers d\'un hôpital et affiche un message exigeant le paiement de 2 millions d\'euros pour restaurer l\'activité de l\'établissement. De quelle tactique s\'agit-il ?',
+            options: [
+              { id: 'A', text: 'Exfiltration' },
+              { id: 'B', text: 'Impact' },
+              { id: 'C', text: 'Évasion de Défenses' },
+              { id: 'D', text: 'Resource Development' }
+            ],
+            correct: 'B',
+            explain: 'L\'Impact regroupe toutes les techniques visant à perturber, dégrader ou détruire directement la disponibilité ou l\'intégrité des systèmes d\'exploitation ou des données de la cible (ici par le chiffrement des données de santé).'
+          },
+          {
+            id: 5,
+            q: 'Une machine interne communique de manière répétitive toutes les 5 secondes (beaconing) avec un serveur externe via des requêtes HTTPS chiffrées imitant le trafic vers un site d\'actualités connu. Quelle tactique permet à l\'attaquant de diriger à distance la machine infectée ?',
+            options: [
+              { id: 'A', text: 'Déplacement Latéral (Lateral Movement)' },
+              { id: 'B', text: 'Collecte (Collection)' },
+              { id: 'C', text: 'Commandement et Contrôle (Command & Control - C2)' },
+              { id: 'D', text: 'Accès Initial' }
+            ],
+            correct: 'C',
+            explain: 'Le Commandement & Contrôle (C2) est la tactique par laquelle l\'attaquant établit un canal de communication stable et discret avec les systèmes compromis pour leur envoyer des commandes et recevoir des données.'
+          }
+        ],
+        tacticsList: [
+          {
+            id: 'TA0043',
+            name: 'Reconnaissance',
+            short_desc: 'Recueillir des informations pour planifier les opérations.',
+            icon: 'fa-search',
+            color: 'border-cyber-cyan hover:bg-cyber-cyan/5 text-cyber-cyan',
+            badge: 'bg-cyber-cyan/10 text-cyber-cyan border-cyber-cyan/20',
+            goal: 'Recueillir activement et passivement des détails techniques, organisationnels ou humains sur la cible pour maximiser les chances de succès des attaques futures.',
+            examples: 'Utilisation de moteurs de recherche (Shodan, Censys), balayage de ports (Nmap), ingénierie sociale ou analyse des structures d\'adresses email professionnelles.',
+            techniques: [
+              { code: 'T1595', name: 'Balayage Actif (Active Scanning)', desc: 'Scanner des blocs d\'IP (pings, ports ouverts) à la recherche de systèmes vulnérables actifs.' },
+              { code: 'T1598', name: 'Hameçonnage d\'Info (Phishing for Info)', desc: 'Envoyer des messages ciblés pour soutirer des données sensibles aux employés sans installer de malware.' },
+              { code: 'T1593', name: 'Recherche de Sites/Domaines', desc: 'Analyser les sites web de la cible pour identifier les technologies utilisées et les organigrammes.' }
+            ],
+            detection: 'Surveillance des journaux de pare-feu et d\'IPS/IDS (blocage des scans répétés de ports), sensibilisation des employés aux emails frauduleux cherchant à soutirer des informations.',
+            mitigation: 'Réduire au strict minimum l\'exposition publique d\'informations techniques (enregistrements DNS, serveurs de test), filtrer l\'accès aux outils comme WHOIS ou ports critiques.'
+          },
+          {
+            id: 'TA0042',
+            name: 'Développement de Ressources',
+            short_desc: 'Établir des ressources pour soutenir l\'attaque.',
+            icon: 'fa-tools',
+            color: 'border-blue-400 hover:bg-blue-400/5 text-blue-400',
+            badge: 'bg-blue-400/10 text-blue-400 border-blue-400/20',
+            goal: 'Acheter, louer, voler ou développer des serveurs, adresses IP, certificats SSL, comptes ou codes malveillants avant de lancer l\'attaque proprement dite.',
+            examples: 'L\'attaquant achète des serveurs VPS sous de faux noms, enregistre des noms de domaine similaires à la cible (typosquatting), ou se procure des certificats de signature de code volés.',
+            techniques: [
+              { code: 'T1583', name: 'Acquérir une Infrastructure', desc: 'Acheter ou louer des serveurs virtuels (VPS), domaines, adresses IP ou espaces de stockage Cloud.' },
+              { code: 'T1588', name: 'Obtenir des Capacités (Malware, Exploits)', desc: 'Télécharger ou acheter des outils de hacking, exploits, malwares ou certificats de signature sur le Dark Web.' },
+              { code: 'T1585', name: 'Établir des Comptes tiers', desc: 'Créer de faux comptes sur les réseaux sociaux (LinkedIn, X) pour cibler les employés ou de faux comptes cloud pour stocker les données.' }
+            ],
+            detection: 'Détecter les enregistrements de domaines ressemblant à votre marque (Typosquatting), observer des connexions de tests suspectes provenant d\'infrastructures VPN/VPS anonymes.',
+            mitigation: 'Surveiller la réputation de votre marque en ligne, configurer des alertes d\'enregistrement de domaines similaires, bloquer l\'accès aux registrar de domaines suspects.'
+          },
+          {
+            id: 'TA0001',
+            name: 'Accès Initial',
+            short_desc: 'Pénétrer dans le réseau de la cible.',
+            icon: 'fa-door-open',
+            color: 'border-emerald-400 hover:bg-emerald-400/5 text-emerald-400',
+            badge: 'bg-emerald-400/10 text-emerald-400 border-emerald-400/20',
+            goal: 'Obtenir un premier point d\'ancrage dans le système informatique de l\'organisation cible.',
+            examples: 'L\'attaque du ransomware Colonial Pipeline en 2021 a exploité un compte VPN hérité inactif qui n\'utilisait pas l\'authentification multifacteur (MFA).',
+            techniques: [
+              { code: 'T1566', name: 'Hameçonnage (Phishing)', desc: 'Envoyer des pièces jointes malveillantes (Excel avec macros, ISO piégé) ou des liens vers des pages de connexion falsifiées.' },
+              { code: 'T1190', name: 'Exploitation d\'Application Publique', desc: 'Exploiter une vulnérabilité (ex. Log4Shell, failles de routeur VPN) sur un serveur directement exposé à Internet.' },
+              { code: 'T1078', name: 'Comptes Valides', desc: 'Utiliser des identifiants existants (volés via info-stealer, mot de passe par défaut, ou achetés sur des marchés noirs).' }
+            ],
+            detection: 'Filtres de messagerie (antispam/antiphishing), journaux de connexion VPN suspectant des adresses IP inhabituelles ou du "impossible travel", alertes de scans de serveurs web.',
+            mitigation: 'Rendre l\'Authentification Multifacteur (MFA) obligatoire partout, appliquer les correctifs de sécurité sur les serveurs web dans les 24/48h, former le personnel au phishing.'
+          },
+          {
+            id: 'TA0002',
+            name: 'Exécution',
+            short_desc: 'Exécuter du code malveillant sur le système.',
+            icon: 'fa-terminal',
+            color: 'border-teal-400 hover:bg-teal-400/5 text-teal-400',
+            badge: 'bg-teal-400/10 text-teal-400 border-teal-400/20',
+            goal: 'Lancer et faire exécuter du code, des scripts ou des fichiers binaires malveillants sur la machine locale ou distante.',
+            examples: 'Le malware Emotet exécute des commandes PowerShell obfusquées pour télécharger discrètement des charges utiles de ransomwares additionnels.',
+            techniques: [
+              { code: 'T1059', name: 'Interpréteurs de Scripts (Command and Scripting)', desc: 'Exécuter du code via PowerShell, Bash, CMD, Python, ou VBScript pour interagir avec le système.' },
+              { code: 'T1053', name: 'Tâches ou Travaux Planifiés', desc: 'Utiliser le planificateur de tâches Windows (schtasks) ou cron sous Linux pour exécuter des programmes.' },
+              { code: 'T1204', name: 'Exécution par l\'Utilisateur', desc: 'Inciter l\'utilisateur à cliquer sur un exécutable suspect ou à autoriser l\'exécution d\'un fichier.' }
+            ],
+            detection: 'Surveiller les lignes de commande anormales (ex. PowerShell avec options `-NoProfile -ExecutionPolicy Bypass`), journaliser l\'exécution des scripts (PowerShell Event Log ID 4104).',
+            mitigation: 'Restreindre l\'utilisation de PowerShell aux seuls comptes d\'administration (PowerShell Constrained Language Mode), désactiver les macros Office par défaut par GPO.'
+          },
+          {
+            id: 'TA0003',
+            name: 'Persistance',
+            short_desc: 'Maintenir son accès au sein de l\'environnement.',
+            icon: 'fa-thumbtack',
+            color: 'border-purple-400 hover:bg-purple-400/5 text-purple-400',
+            badge: 'bg-purple-400/10 text-purple-400 border-purple-400/20',
+            goal: 'S\'assurer que l\'accès malveillant survit aux redémarrages de la machine, aux changements de mot de passe, ou aux interruptions de session.',
+            examples: 'L\'attaque massive SolarWinds (APT29) a injecté une porte dérobée (Sunburst) dans un service système légitime signé qui démarrait automatiquement avec le serveur.',
+            techniques: [
+              { code: 'T1547', name: 'Exécution Auto au Démarrage', desc: 'Ajouter des exécutables dans les dossiers de démarrage ou dans les clés de registre "Run" de Windows.' },
+              { code: 'T1543', name: 'Création/Modification de Processus', desc: 'Installer un nouveau service système Windows ou démon Linux qui s\'exécute en arrière-plan au démarrage.' },
+              { code: 'T1098', name: 'Manipulation de Comptes', desc: 'Créer un compte d\'administration caché ou injecter une clé SSH persistante dans le compte d\'un utilisateur légitime.' }
+            ],
+            detection: 'Surveiller l\'écriture de clés de Registre de démarrage (Run/RunOnce), détecter la création de nouveaux services ou de comptes d\'utilisateurs locaux suspects via Sysmon.',
+            mitigation: 'Appliquer le principe du moindre privilège, auditer fréquemment les membres des groupes d\'administrateurs locaux et de domaine, durcir les configurations de démarrage.'
+          },
+          {
+            id: 'TA0004',
+            name: 'Élévation de Privilèges',
+            short_desc: 'Obtenir des droits d\'accès plus élevés.',
+            icon: 'fa-arrow-up',
+            color: 'border-indigo-400 hover:bg-indigo-400/5 text-indigo-400',
+            badge: 'bg-indigo-400/10 text-indigo-400 border-indigo-400/20',
+            goal: 'Passer d\'un simple utilisateur sans droits (User) à un compte disposant de privilèges élevés (Administrateur local, SYSTEM, root ou Domain Admin).',
+            examples: 'Le malware Stuxnet utilisait quatre vulnérabilités Zero-day de Windows différentes pour s\'octroyer des privilèges d\'administration complets sur les machines ciblées.',
+            techniques: [
+              { code: 'T1548', name: 'Abus de Mécanismes d\'Élévation', desc: 'Contourner l\'UAC (User Account Control) de Windows ou exploiter des fichiers SUID mal configurés sous Linux.' },
+              { code: 'T1068', name: 'Exploitation pour Élévation', desc: 'Exploiter une faille locale du système d\'exploitation (ex. PrintNightmare, Dirty COW) pour exécuter du code en tant que SYSTEM/root.' },
+              { code: 'T1055', name: 'Injection de Processus', desc: 'Injecter du code malveillant dans l\'espace mémoire d\'un processus légitime s\'exécutant avec de hauts privilèges (ex: lsass.exe, svchost.exe).' }
+            ],
+            detection: 'Détecter les appels d\'API système anormaux, surveiller l\'exécution de processus d\'administration lancés par des utilisateurs non-privilégiés, Sysmon Event ID 8 (CreateRemoteThread).',
+            mitigation: 'Garantir des mises à jour rapides des failles du noyau OS (Kernel patching), limiter l\'UAC au niveau maximum, interdire l\'utilisation de comptes d\'administration pour les tâches courantes.'
+          },
+          {
+            id: 'TA0005',
+            name: 'Évasion de Défenses',
+            short_desc: 'Éviter d\'être repéré par les outils de sécurité.',
+            icon: 'fa-user-ninja',
+            color: 'border-yellow-400 hover:bg-yellow-400/5 text-yellow-400',
+            badge: 'bg-yellow-400/10 text-yellow-400 border-yellow-400/20',
+            goal: 'Contourner, désactiver ou tromper les outils de détection tels que les Antivirus, EDR, Pare-feu, IPS, et la journalisation SIEM.',
+            examples: 'WannaCry masquait ses signatures en utilisant un code polymorphe et tentait d\'effacer ses traces logicielles après s\'être copié sur d\'autres machines.',
+            techniques: [
+              { code: 'T1036', name: 'Masquage (Masquerading)', desc: 'Renommer un fichier malveillant en un nom légitime (ex: svchost.exe ou lssas.exe) et le loger dans un dossier valide.' },
+              { code: 'T1027', name: 'Obfuscation de Fichiers/Infos', desc: 'Chiffrer le code source du malware, utiliser Base64 ou compresser la charge utile pour tromper l\'analyse statique des antivirus.' },
+              { code: 'T1562', name: 'Altération des Défenses', desc: 'Désactiver le pare-feu, désinstaller l\'agent EDR, ou bloquer la transmission des journaux d\'audit de sécurité vers le serveur central.' }
+            ],
+            detection: 'Alertes lors de la tentative de désactivation de services de sécurité, exécution de fichiers de confiance depuis des répertoires temporaires (ex. AppData/Temp), signatures d\'entropie élevée (chiffrement).',
+            mitigation: 'Activer la protection anti-altération (Tamper Protection) sur l\'EDR et l\'Antivirus, interdire aux administrateurs locaux de désactiver les agents de sécurité sans mot de passe central.'
+          },
+          {
+            id: 'TA0006',
+            name: 'Accès aux Identifiants',
+            short_desc: 'Voler des noms d\'utilisateurs et mots de passe.',
+            icon: 'fa-key',
+            color: 'border-pink-500 hover:bg-pink-500/5 text-pink-500',
+            badge: 'bg-pink-500/10 text-pink-500 border-pink-500/20',
+            goal: 'S\'emparer d\'identifiants de connexion valides (mots de passe, clés SSH, condensats de hash, jetons de session) pour étendre son accès.',
+            examples: 'Le ransomware NotPetya en 2017 intégrait un module d\'extraction de mémoire de type Mimikatz pour voler instantanément les mots de passe des administrateurs Windows connectés.',
+            techniques: [
+              { code: 'T1003', name: 'Extraction de Mémoire (OS Credential Dumping)', desc: 'Extraire les hachages ou secrets de connexion du processus de sécurité Windows LSASS ou des fichiers SAM/SYSTEM.' },
+              { code: 'T1110', name: 'Attaques par Force Brute', desc: 'Tester des milliers de mots de passe (dictionnaires) ou faire du "Password Spraying" (tester un mot de passe commun sur de nombreux comptes).' },
+              { code: 'T1539', name: 'Identifiants depuis les Navigateurs', desc: 'Extraire les fichiers de bases de données de navigateurs web (Chrome, Edge, Firefox) pour voler les mots de passe enregistrés.' }
+            ],
+            detection: 'Détecter les accès non-autorisés en lecture au processus `lsass.exe` (Event ID 10 Sysmon), alertes de connexions infructueuses en masse sur Active Directory.',
+            mitigation: 'Activer Windows Credential Guard et LSA Protection, interdire la mémorisation automatique des mots de passe professionnels dans les navigateurs, utiliser un gestionnaire de mots de passe.'
+          },
+          {
+            id: 'TA0007',
+            name: 'Découverte',
+            short_desc: 'Explorer et comprendre l\'environnement interne.',
+            icon: 'fa-network-wired',
+            color: 'border-orange-400 hover:bg-orange-400/5 text-orange-400',
+            badge: 'bg-orange-400/10 text-orange-400 border-orange-400/20',
+            goal: 'Prendre connaissance de l\'environnement interne de la victime : cartographie du réseau, serveurs d\'intérêt, politiques d\'accès, utilisateurs clés et partages réseau.',
+            examples: 'Les attaquants d\'un réseau d\'entreprise tapent systématiquement des commandes comme `net group "Domain Admins" /domain` ou `arp -a` dès qu\'ils prennent pied sur une machine.',
+            techniques: [
+              { code: 'T1087', name: 'Découverte de Comptes', desc: 'Lister les comptes d\'utilisateurs locaux ou du domaine Active Directory pour repérer les cibles de choix.' },
+              { code: 'T1046', name: 'Balayage Réseau Interne', desc: 'Scanner les adresses IP privées à la recherche de ports ouverts (SSH, RDP, SMB) et de serveurs vulnérables.' },
+              { code: 'T1082', name: 'Découverte d\'Info Système', desc: 'Savoir quel OS, quelle version, et quels correctifs de sécurité sont installés (`systeminfo` ou `uname -a`).' }
+            ],
+            detection: 'Détecter l\'exécution suspecte et rapprochée d\'outils de découverte de base (`whoami`, `net user`, `net group`, `route print`), pics de requêtes LDAP anormales sur le contrôleur de domaine.',
+            mitigation: 'Limiter l\'accès aux requêtes Active Directory pour les utilisateurs normaux, segmenter le réseau pour empêcher un poste client ordinaire de scanner d\'autres sous-réseaux.'
+          },
+          {
+            id: 'TA0008',
+            name: 'Déplacement Latéral',
+            short_desc: 'Se déplacer d\'une machine à une autre.',
+            icon: 'fa-walking',
+            color: 'border-violet-400 hover:bg-violet-400/5 text-violet-400',
+            badge: 'bg-violet-400/10 text-violet-400 border-violet-400/20',
+            goal: 'S\'étendre à travers le réseau en sautant d\'une machine compromise vers d\'autres serveurs d\'intérêt contenant des données de haute valeur.',
+            examples: 'Le ver informatique Conficker se déplaçait automatiquement sur les réseaux d\'entreprise en exploitant des vulnérabilités du protocole SMB (partage de fichiers).',
+            techniques: [
+              { code: 'T1021', name: 'Services Distants (RDP/SMB)', desc: 'Se connecter légitimement à d\'autres ordinateurs via le Bureau à distance (RDP), SSH ou Windows Admin Shares (SMB).' },
+              { code: 'T1570', name: 'Transfert d\'Outils Latéral', desc: 'Copier des outils de piratage ou des scripts d\'un ordinateur déjà contrôlé vers un nouvel ordinateur cible du réseau.' },
+              { code: 'T1550', name: 'Pass-the-Hash / Pass-the-Ticket', desc: 'Utiliser directement le condensat (hash) du mot de passe ou un ticket Kerberos volé pour s\'authentifier sur d\'autres machines sans connaître le mot de passe réel.' }
+            ],
+            detection: 'Journaliser les connexions RDP/SMB inhabituelles (un poste de travail utilisateur qui se connecte directement à un autre poste de travail utilisateur en RDP est suspect), surveiller l\'usage abusif de PSExec.',
+            mitigation: 'Désactiver le protocole obsolète SMBv1, bloquer le trafic direct Est-Ouest entre postes clients par des pare-feux locaux, imposer des mots de passe d\'administrateurs locaux différents sur chaque machine (LAPS).'
+          },
+          {
+            id: 'TA0009',
+            name: 'Collecte',
+            short_desc: 'Rassembler les données ciblées pour l\'exfiltration.',
+            icon: 'fa-file-download',
+            color: 'border-cyan-400 hover:bg-cyan-400/5 text-cyan-400',
+            badge: 'bg-cyan-400/10 text-cyan-400 border-cyan-400/20',
+            goal: 'Identifier, rassembler et préparer les données confidentielles (fichiers Office, bases de données, secrets industriels, e-mails) en vue de les sortir du réseau.',
+            examples: 'Des logiciels espions (infostealers) fouillent automatiquement les répertoires "Mes Documents" pour archiver tous les fichiers finissant par `.pdf`, `.docx` ou `.xlsx` dans un fichier ZIP caché.',
+            techniques: [
+              { code: 'T1005', name: 'Données du Système Local', desc: 'Parcourir les disques durs locaux et mémoires de la machine compromise à la recherche de données sensibles.' },
+              { code: 'T1113', name: 'Capture d\'Écran', desc: 'Prendre discrètement des captures d\'écran de la victime lorsqu\'elle utilise ses comptes bancaires ou outils administratifs.' },
+              { code: 'T1560', name: 'Archivage des Données Collectées', desc: 'Compresser (ZIP, RAR, 7z) et chiffrer les données rassemblées sur le système local pour faciliter un envoi groupé rapide.' }
+            ],
+            detection: 'Détecter la création de gros fichiers d\'archives compressées chiffrées dans des dossiers inhabituels (ex: `C:\\Windows\\Temp\\`), analyser l\'activité inhabituelle d\'accès massif aux documents utilisateurs.',
+            mitigation: 'Restreindre les droits d\'accès aux répertoires de fichiers sensibles (ACL), chiffrer les données stockées au repos pour qu\'un utilisateur compromis ne puisse les lire sans clé externe.'
+          },
+          {
+            id: 'TA0011',
+            name: 'Commandement & Contrôle',
+            short_desc: 'Communiquer avec les systèmes infectés.',
+            icon: 'fa-satellite-dish',
+            color: 'border-fuchsia-400 hover:bg-fuchsia-400/5 text-fuchsia-400',
+            badge: 'bg-fuchsia-400/10 text-fuchsia-400 border-fuchsia-400/20',
+            goal: 'Établir une communication réseau stable entre les malwares installés sur le réseau interne de la victime et un serveur distant externe contrôlé par l\'attaquant (le serveur "C2").',
+            examples: 'Cobalt Strike, un framework d\'attaque très prisé des cybercriminels, imite le trafic HTTPS vers des sites légitimes (comme Google) pour que ses ordres passent inaperçus.',
+            techniques: [
+              { code: 'T1071', name: 'Protocole de Couche Application', desc: 'Faire transiter les commandes par des canaux standards et légitimes (HTTP, HTTPS, DNS, requêtes SMTP).' },
+              { code: 'T1573', name: 'Canal de Communication Chiffré', desc: 'Utiliser le chiffrement (SSL/TLS, algorithmes asymétriques) pour masquer le contenu des commandes transmises au malware.' },
+              { code: 'T1090', name: 'Utilisation de Proxys', desc: 'Faire passer le trafic C2 par des serveurs relais (machines compromises de tiers, réseaux d\'anonymisation Tor) pour masquer l\'identité de l\'attaquant.' }
+            ],
+            detection: 'Détecter un comportement de balisage ("beaconing" : requêtes réseau périodiques régulières), analyser les connexions vers des domaines créés très récemment (Domain Age) ou sans réputation.',
+            mitigation: 'Utiliser un proxy web doté de filtrage de contenu et d\'URL basé sur la réputation, bloquer tout le trafic direct sortant des serveurs vers Internet en dehors d\'une whitelist stricte.'
+          },
+          {
+            id: 'TA0010',
+            name: 'Exfiltration',
+            short_desc: 'Voler et extraire les données du réseau.',
+            icon: 'fa-file-export',
+            color: 'border-rose-400 hover:bg-rose-400/5 text-rose-400',
+            badge: 'bg-rose-400/10 text-rose-400 border-rose-400/20',
+            goal: 'Transférer en toute discrétion les données volées de l\'organisation victime vers l\'extérieur (serveurs de l\'attaquant).',
+            examples: 'Lors de l\'attaque géante de Target en 2013, les cybercriminels ont accumulé les numéros de cartes bancaires et les ont exfiltrés par petits lots via des requêtes FTP masquées.',
+            techniques: [
+              { code: 'T1041', name: 'Exfiltration sur le Canal C2', desc: 'Renvoyer les données volées directement en utilisant le canal de commande déjà ouvert.' },
+              { code: 'T1048', name: 'Exfiltration via Protocole Alternatif', desc: 'Utiliser des canaux différents comme l\'envoi de mails automatiques, le protocole FTP/SFTP, ou le tunneling DNS.' },
+              { code: 'T1029', name: 'Transfert Planifié', desc: 'Exfiltrer les données à des heures creuses (la nuit) par petits paquets de manière sporadique pour éviter d\'alerter l\'équipe réseau.' }
+            ],
+            detection: 'Détecter des transferts massifs et volumineux de données vers des destinations inconnues, surveiller les requêtes DNS excessivement longues ou fréquentes qui pourraient cacher du tunneling DNS.',
+            mitigation: 'Mettre en place une solution DLP (Data Loss Prevention) pour inspecter et bloquer l\'exfiltration de motifs de données critiques (ex: numéros de cartes de crédit, codes sources), limiter la bande passante sortante.'
+          },
+          {
+            id: 'TA0040',
+            name: 'Impact',
+            short_desc: 'Perturber, endommager ou détruire des systèmes.',
+            icon: 'fa-bomb',
+            color: 'border-red-500 hover:bg-red-500/5 text-red-500',
+            badge: 'bg-red-500/10 text-red-500 border-red-500/20',
+            goal: 'Porter un coup d\'arrêt ou saboter l\'activité de l\'entreprise en altérant ou détruisant l\'accès aux machines et aux données, souvent pour du chantage ou du sabotage.',
+            examples: 'En 2017, le ransomware de sabotage NotPetya a détruit de manière irréversible le Master Boot Record (MBR) de milliers de serveurs industriels mondiaux, les rendant totalement inutilisables.',
+            techniques: [
+              { code: 'T1486', name: 'Chiffrement de Données (Ransomware)', desc: 'Chiffrer les données sensibles de la victime pour exiger une clé de déchiffrement contre une rançon.' },
+              { code: 'T1485', name: 'Destruction de Données (Wiper)', desc: 'Supprimer ou corrompre délibérément des fichiers de configuration, bases de données ou microprogrammes de démarrage pour nuire.' },
+              { code: 'T1489', name: 'Arrêt de Services Critiques', desc: 'Stopper les services essentiels (ex: serveurs web, bases de données, service d\'authentification) pour paralyser l\'activité.' }
+            ],
+            detection: 'Détecter des opérations de modification de fichiers ultra-rapides et massives (signature de ransomware), alertes de serveurs s\'arrêtant simultanément, commandes du type `vssadmin.exe delete shadows` pour supprimer les sauvegardes.',
+            mitigation: 'Mettre en place des sauvegardes régulières, testées, immuables et déconnectées du réseau physique (sauvegardes hors-ligne), déployer des solutions EDR avec agent anti-ransomware actif.'
+          }
+        ]
+      }"
+>
+
+  <!-- Banner -->
+  <header class="border-b border-cyber-800 bg-cyber-900/50 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-gradient-to-br from-cyber-cyan to-cyber-emerald rounded-lg shadow-lg shadow-cyber-cyan/10">
+          <i class="fa-solid fa-shield-halved text-2xl text-cyber-950"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-slate-100 to-slate-400 bg-clip-text text-transparent">
+            MITRE ATT&CK <span class="text-cyber-cyan">Explorer & Mind Map</span>
+          </h1>
+          <p class="text-xs text-slate-400">Portail interactif & éducatif complet pour maîtriser la cyber-défense</p>
+        </div>
+      </div>
+      
+      <!-- Tabs Navigation -->
+      <nav class="flex space-x-1 bg-cyber-950/80 p-1 rounded-lg border border-cyber-800">
+        <button @click="currentTab = 'mindmap'"
+                :class="currentTab === 'mindmap' ? 'bg-cyber-cyan text-cyber-950 font-semibold' : 'text-slate-300 hover:text-white hover:bg-cyber-800/50'"
+                class="px-3 py-1.5 rounded-md text-xs sm:text-sm transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-sitemap"></i> Carte Mentale & Matrice
+        </button>
+        <button @click="currentTab = 'encyclo'"
+                :class="currentTab === 'encyclo' ? 'bg-cyber-cyan text-cyber-950 font-semibold' : 'text-slate-300 hover:text-white hover:bg-cyber-800/50'"
+                class="px-3 py-1.5 rounded-md text-xs sm:text-sm transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-book-open"></i> Encyclopédie (14 Tactiques)
+        </button>
+        <button @click="currentTab = 'quiz'"
+                :class="currentTab === 'quiz' ? 'bg-cyber-cyan text-cyber-950 font-semibold' : 'text-slate-300 hover:text-white hover:bg-cyber-800/50'"
+                class="px-3 py-1.5 rounded-md text-xs sm:text-sm transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-gamepad"></i> Quiz Cyber-Défenseur
+        </button>
+        <button @click="currentTab = 'survival'"
+                :class="currentTab === 'survival' ? 'bg-cyber-cyan text-cyber-950 font-semibold' : 'text-slate-300 hover:text-white hover:bg-cyber-800/50'"
+                class="px-3 py-1.5 rounded-md text-xs sm:text-sm transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-graduation-cap"></i> Guide & Lexique
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+    
+    <!-- Tab 1: Interactive Mind Map & Matrix -->
+    <div x-show="currentTab === 'mindmap'" x-transition class="space-y-8">
+      
+      <!-- Educational Introduction -->
+      <div class="bg-gradient-to-r from-cyber-900 to-cyber-800/40 border border-cyber-800 p-6 rounded-2xl flex flex-col md:flex-row items-center gap-6 shadow-xl">
+        <div class="bg-cyber-cyan/10 p-4 rounded-full border border-cyber-cyan/20 hidden md:block">
+          <i class="fa-solid fa-circle-nodes text-4xl text-cyber-cyan animate-pulse"></i>
+        </div>
+        <div class="flex-1">
+          <h2 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+            <span class="text-cyber-cyan">Qu'est-ce que la matrice MITRE ATT&CK ?</span>
+          </h2>
+          <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+            Le framework MITRE ATT&CK est une base de connaissances mondiale sur les tactiques, techniques et procédures (TTP) des cyber-adversaires, basée sur des observations réelles. Contrairement aux modèles théoriques de défense, il adopte le point de vue d'un hacker pour mieux anticiper et bloquer ses actions.
+          </p>
+          <div class="flex flex-wrap gap-4 mt-3 text-xs text-slate-400">
+            <span class="flex items-center gap-1"><i class="fa-solid fa-shield-halved text-cyber-emerald"></i> 14 Tactiques (Les objectifs logiques de l'attaquant)</span>
+            <span class="flex items-center gap-1"><i class="fa-solid fa-crosshairs text-cyber-cyan"></i> Techniques multiples (Le comment)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid layout for Mind Map (Left) and Quick Matrix (Right) -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+        
+        <!-- Interactive Mind Map Panel -->
+        <div class="xl:col-span-2 space-y-4">
+          <div class="flex justify-between items-center">
+            <h3 class="text-base font-bold text-slate-200 flex items-center gap-2">
+              <i class="fa-solid fa-sitemap text-cyber-cyan"></i> Carte Mentale Interactive du Framework
+            </h3>
+            <span class="text-xs text-slate-400 bg-cyber-900 px-2 py-1 rounded border border-cyber-800 flex items-center gap-1">
+              <i class="fa-solid fa-hand-pointer"></i> Zoom : Molette | Déplacement : Glisser | Cliquer sur les nœuds
+            </span>
+          </div>
+          
+          <div class="relative rounded-2xl border border-cyber-800 bg-cyber-900 p-2 overflow-hidden shadow-2xl">
+            <!-- Markmap div container -->
+            <div class="markmap w-full h-[600px] overflow-auto">
+              <script type="text/markdown">
+                # 🛡️ MITRE ATT&CK Framework
+                ## 🔍 Reconnaissance (TA0043)
+                ### 🌐 Balayage Actif (T1595)
+                ### 📧 Phishing d'Info (T1598)
+                ### 🗄️ Recherche Bases de Données (T1596)
+                ### 🏢 Collecte Infos Cible (T1591)
+                ## 🛠️ Développement Ressources (TA0042)
+                ### 🖥️ Acquérir Infrastructure (T1583)
+                ### 📦 Obtenir Capacités (T1588)
+                ### 🔑 Établir Comptes (T1585)
+                ### 🔨 Développer Outils (T1587)
+                ## 🚪 Accès Initial (TA0001)
+                ### 📨 Phishing d'Accès (T1566)
+                ### 💻 Exploitation App Publique (T1190)
+                ### 🔑 Comptes Valides (T1078)
+                ### 🌐 Services Distants Externes (T1133)
+                ## ⚙️ Exécution (TA0002)
+                ### 🐚 Interpréteur de Scripts (T1059)
+                ### 📅 Tâche/Travail Planifié (T1053)
+                ### 🤖 Instrumentation Windows (T1047)
+                ### 👤 Exécution par l'Utilisateur (T1204)
+                ## 📌 Persistance (TA0003)
+                ### 🔄 Exécution Auto Démarrage (T1547)
+                ### 🛠️ Créer/Modifier Process Système (T1543)
+                ### 👤 Manipulation Comptes (T1098)
+                ### 💻 Composant Logiciel Serveur (T1505)
+                ## 📈 Élévation Privilèges (TA0004)
+                ### 🔓 Abus de Contrôle d'Élévation (T1548)
+                ### 💉 Injection de Processus (T1055)
+                ### 🦠 Exploitation Noyau OS (T1068)
+                ### 🔑 Manipulation Jetons d'Accès (T1134)
+                ## 🛡️ Évasion de Défenses (TA0005)
+                ### 🎭 Masquage / Masquerading (T1036)
+                ### 🔒 Obfuscation Fichiers (T1027)
+                ### 🛑 Altération Défenses / EDR (T1562)
+                ### 🧹 Suppression d'Indicateurs (T1070)
+                ## 🔑 Accès aux Identifiants (TA0006)
+                ### 🧠 Extraction Mémoire LSASS (T1003)
+                ### 🔨 Force Brute (T1110)
+                ### 🌐 Identifiants de Navigateurs (T1539)
+                ### 🎫 Vol de Tickets Kerberos (T1558)
+                ## 📡 Découverte (TA0007)
+                ### 👥 Découverte de Comptes (T1087)
+                ### 📁 Découverte Fichiers/Dossiers (T1083)
+                ### 🔍 Balayage Réseau Interne (T1046)
+                ### 🖥️ Découverte Info Système (T1082)
+                ## 👣 Déplacement Latéral (TA0008)
+                ### 🖥️ Services Distants (RDP/SMB) (T1021)
+                ### 📂 Transfert d'Outils Latéral (T1570)
+                ### 🎫 Pass-the-Hash / Pass-the-Ticket (T1550)
+                ### 🛠️ Outils de Déploiement Logiciel (T1072)
+                ## 📥 Collecte (TA0009)
+                ### 📁 Données du Système Local (T1005)
+                ### 📸 Capture d'Écran (T1113)
+                ### 📧 Collecte d'Emails (T1114)
+                ### 📦 Archivage des Données (T1560)
+                ## 📡 Command & Control (TA0011)
+                ### 🌐 Protocole Application (HTTP/S) (T1071)
+                ### 🔑 Canal Chiffré (TLS) (T1573)
+                ### 🛡️ Utilisation de Proxys (T1090)
+                ### ☁️ Services Web Publics (T1102)
+                ## 📤 Exfiltration (TA0010)
+                ### 📡 Exfiltration via Canal C2 (T1041)
+                ### 🌐 Exfiltration via Protocole Alt (T1048)
+                ### 💾 Exfiltration Support Physique (T1052)
+                ### 📅 Transfert Planifié (T1029)
+                ## 💥 Impact (TA0040)
+                ### 🔒 Chiffrement Données (Ransomware) (T1486)
+                ### 🗑️ Destruction de Données (T1485)
+                ### 🛑 Arrêt de Services (T1489)
+                ### 🔄 Redémarrage/Arrêt Système (T1529)
+              </script>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Quick Matrix (Right) -->
+        <div class="xl:col-span-1 space-y-4">
+          <h3 class="text-base font-bold text-slate-200 flex items-center gap-2">
+            <i class="fa-solid fa-table-cells text-cyber-cyan"></i> Raccourcis de la Matrice (Chronologique)
+          </h3>
+          <p class="text-xs text-slate-400">Cliquez sur une tactique ci-dessous pour ouvrir directement sa fiche détaillée et découvrir ses méthodes de détection.</p>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2 max-h-[570px] overflow-y-auto pr-1">
+            <template x-for="(t, index) in tacticsList" :key="t.id">
+              <button @click="activeTactic = t; currentTab = 'encyclo'"
+                      class="flex items-center justify-between p-3 rounded-xl border bg-cyber-900 hover:border-cyber-cyan transition-all text-left group">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-cyber-800 text-slate-300 group-hover:text-cyber-cyan group-hover:bg-cyber-cyan/10 transition-colors">
+                    <i class="fa-solid" :class="t.icon"></i>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-mono text-slate-400" x-text="t.id"></span>
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-500" :class="`bg-cyber-${t.id === 'TA0040' ? 'red' : 'cyan'}`"></span>
+                    </div>
+                    <span class="text-sm font-semibold text-slate-200 group-hover:text-white" x-text="t.name"></span>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-slate-500 group-hover:text-cyber-cyan group-hover:translate-x-1 transition-all"></i>
+              </button>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Attack Encyclopedia -->
+    <div x-show="currentTab === 'encyclo'" x-transition class="space-y-6">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-100 flex items-center gap-2">
+            <i class="fa-solid fa-book-open text-cyber-cyan"></i> Encyclopédie Éducative des Tactiques
+          </h2>
+          <p class="text-sm text-slate-400">Explorez de manière structurée l'intégralité du cycle de vie d'une attaque, de la reconnaissance à l'impact.</p>
+        </div>
+        
+        <!-- Search Bar -->
+        <div class="relative w-full md:w-80">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+            <i class="fa-solid fa-magnifying-glass text-slate-500"></i>
+          </span>
+          <input type="text" 
+                 x-model="searchQuery" 
+                 placeholder="Chercher: PowerShell, Ransomware, etc." 
+                 class="w-full pl-10 pr-4 py-2 text-sm bg-cyber-900 border border-cyber-800 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyber-cyan transition-all">
+          <button x-show="searchQuery !== ''" 
+                  @click="searchQuery = ''"
+                  class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-slate-300">
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Tactic Filter Stats -->
+      <div class="text-xs text-slate-400 flex items-center gap-2">
+        <i class="fa-solid fa-filter"></i>
+        <span>14 Tactiques chargées. Séquence d'attaque classique de gauche à droite (ou de haut en bas).</span>
+      </div>
+
+      <!-- Grid of Tactics Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <template x-for="t in tacticsList.filter(item => {
+          if (searchQuery === '') return true;
+          const query = searchQuery.toLowerCase();
+          return item.name.toLowerCase().includes(query) || 
+                 item.id.toLowerCase().includes(query) || 
+                 item.short_desc.toLowerCase().includes(query) || 
+                 item.techniques.some(tech => tech.name.toLowerCase().includes(query) || tech.code.toLowerCase().includes(query) || tech.desc.toLowerCase().includes(query));
+        })" :key="t.id">
+          <div class="border rounded-2xl bg-cyber-900 p-6 flex flex-col justify-between shadow-lg transition-all hover:shadow-xl hover:-translate-y-1 hover:border-cyber-cyan/50"
+               :class="t.color">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="text-xs font-mono border px-2 py-0.5 rounded-full" :class="t.badge" x-text="t.id"></span>
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-cyber-850">
+                  <i class="fa-solid text-lg" :class="t.icon"></i>
+                </div>
+              </div>
+              <h3 class="text-lg font-bold text-slate-100 mt-4 group-hover:text-cyber-cyan" x-text="t.name"></h3>
+              <p class="text-sm text-slate-300 mt-2 line-clamp-2" x-text="t.short_desc"></p>
+              
+              <div class="mt-4 pt-4 border-t border-cyber-800/60">
+                <span class="text-xs font-semibold text-slate-400">Techniques abordées :</span>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                  <template x-for="tech in t.techniques" :key="tech.code">
+                    <span class="text-[11px] bg-cyber-950 px-2 py-1 rounded text-slate-300 border border-cyber-800"
+                          x-text="tech.name" :title="tech.desc"></span>
+                  </template>
+                </div>
+              </div>
+            </div>
+            
+            <button @click="activeTactic = t"
+                    class="mt-6 w-full text-center py-2 rounded-xl text-xs font-semibold bg-cyber-800 hover:bg-cyber-cyan hover:text-cyber-950 transition-all">
+              <i class="fa-solid fa-circle-info"></i> Explorer la fiche & Détection
+            </button>
+          </div>
+        </template>
+      </div>
+
+      <!-- Sliding Detail Drawer / Modal for Tactic -->
+      <div x-show="activeTactic !== null" 
+           class="fixed inset-0 z-50 flex justify-end bg-cyber-950/80 backdrop-blur-sm"
+           x-transition:enter="transition ease-out duration-300"
+           x-transition:enter-start="opacity-0"
+           x-transition:enter-end="opacity-100"
+           x-transition:leave="transition ease-in duration-200"
+           x-transition:leave-start="opacity-100"
+           x-transition:leave-end="opacity-0">
+        
+        <!-- Drawer content -->
+        <div class="w-full max-w-2xl bg-cyber-900 border-l border-cyber-800 h-full overflow-y-auto shadow-2xl p-6 sm:p-8 flex flex-col justify-between"
+             @click.away="activeTactic = null">
+          <div>
+            <!-- Header of drawer -->
+            <div class="flex justify-between items-start border-b border-cyber-800 pb-5">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-cyber-cyan/10 flex items-center justify-center text-cyber-cyan border border-cyber-cyan/20">
+                  <i class="fa-solid text-xl" :class="activeTactic?.icon"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-mono bg-cyber-cyan/10 text-cyber-cyan px-2 py-0.5 rounded border border-cyber-cyan/20" x-text="activeTactic?.id"></span>
+                    <span class="text-xs text-slate-400">Objectif Tactique</span>
+                  </div>
+                  <h2 class="text-xl font-bold text-slate-100 mt-1" x-text="activeTactic?.name"></h2>
+                </div>
+              </div>
+              <button @click="activeTactic = null" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-cyber-800 transition-colors">
+                <i class="fa-solid fa-xmark text-xl"></i>
+              </button>
+            </div>
+
+            <!-- Goal section -->
+            <div class="mt-6 space-y-6">
+              <div>
+                <h4 class="text-xs uppercase tracking-wider font-semibold text-cyber-cyan flex items-center gap-1.5">
+                  <i class="fa-solid fa-crosshairs"></i> Objectif de l'adversaire
+                </h4>
+                <p class="text-sm text-slate-200 mt-2 leading-relaxed" x-text="activeTactic?.goal"></p>
+              </div>
+
+              <!-- Real Example section -->
+              <div class="p-4 rounded-xl bg-cyber-950 border border-cyber-800">
+                <h4 class="text-xs uppercase tracking-wider font-semibold text-amber-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Exemple d'attaque réelle
+                </h4>
+                <p class="text-sm text-slate-300 mt-2 italic leading-relaxed" x-text="activeTactic?.examples"></p>
+              </div>
+
+              <!-- Key techniques detail -->
+              <div>
+                <h4 class="text-xs uppercase tracking-wider font-semibold text-cyber-cyan flex items-center gap-1.5">
+                  <i class="fa-solid fa-list-check"></i> Techniques clés étudiées
+                </h4>
+                <div class="space-y-3 mt-3">
+                  <template x-for="tech in activeTactic?.techniques" :key="tech.code">
+                    <div class="p-3 bg-cyber-850 rounded-xl border border-cyber-800/80">
+                      <div class="flex justify-between items-center">
+                        <span class="text-sm font-semibold text-slate-100" x-text="tech.name"></span>
+                        <span class="text-xs font-mono text-slate-400 bg-cyber-900 px-2 py-0.5 rounded border border-cyber-800" x-text="tech.code"></span>
+                      </div>
+                      <p class="text-xs text-slate-300 mt-1.5 leading-relaxed" x-text="tech.desc"></p>
+                    </div>
+                  </template>
+                </div>
+              </div>
+
+              <!-- Detection Blue Team Section -->
+              <div class="p-4 rounded-xl bg-cyber-cyan/5 border border-cyber-cyan/20">
+                <h4 class="text-xs uppercase tracking-wider font-semibold text-cyber-cyan flex items-center gap-1.5">
+                  <i class="fa-solid fa-eye"></i> Comment Détecter ? (Blue Team)
+                </h4>
+                <p class="text-sm text-slate-300 mt-2 leading-relaxed" x-text="activeTactic?.detection"></p>
+              </div>
+
+              <!-- Mitigation Security Section -->
+              <div class="p-4 rounded-xl bg-emerald-950/30 border border-cyber-emerald/20">
+                <h4 class="text-xs uppercase tracking-wider font-semibold text-cyber-emerald flex items-center gap-1.5">
+                  <i class="fa-solid fa-lock"></i> Comment Sécuriser / Atténuer ?
+                </h4>
+                <p class="text-sm text-slate-300 mt-2 leading-relaxed" x-text="activeTactic?.mitigation"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-8 pt-4 border-t border-cyber-800 flex justify-end">
+            <button @click="activeTactic = null" 
+                    class="px-5 py-2 bg-cyber-800 hover:bg-cyber-cyan hover:text-cyber-950 rounded-xl text-xs font-bold transition-all">
+              Fermer la fiche
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Interactive Quiz -->
+    <div x-show="currentTab === 'quiz'" x-transition class="space-y-6 max-w-3xl mx-auto">
+      
+      <!-- Quiz Introduction -->
+      <div x-show="!quizStarted" class="bg-cyber-900 border border-cyber-800 p-8 rounded-2xl text-center space-y-6 shadow-2xl">
+        <div class="w-16 h-16 mx-auto bg-cyber-cyan/10 text-cyber-cyan rounded-full flex items-center justify-center border border-cyber-cyan/20">
+          <i class="fa-solid fa-graduation-cap text-3xl"></i>
+        </div>
+        <div class="space-y-2">
+          <h2 class="text-2xl font-bold text-slate-100">Prêt à tester vos compétences de Cyber-Défenseur ?</h2>
+          <p class="text-sm text-slate-400 max-w-md mx-auto">
+            Ce quiz évalue votre compréhension du framework MITRE ATT&CK à travers 5 scénarios réalistes d'intrusion en entreprise.
+          </p>
+        </div>
+        
+        <div class="grid grid-cols-3 gap-4 text-left max-w-lg mx-auto bg-cyber-950 p-4 rounded-xl border border-cyber-800">
+          <div class="text-center">
+            <div class="text-lg font-bold text-cyber-cyan">5</div>
+            <div class="text-[10px] text-slate-400">Questions tactiques</div>
+          </div>
+          <div class="text-center border-x border-cyber-800">
+            <div class="text-lg font-bold text-cyber-emerald">100%</div>
+            <div class="text-[10px] text-slate-400">Explications incluses</div>
+          </div>
+          <div class="text-center">
+            <div class="text-lg font-bold text-amber-400">SOC</div>
+            <div class="text-[10px] text-slate-400">Niveaux d'évaluation</div>
+          </div>
+        </div>
+
+        <button @click="quizStarted = true; quizStep = 0; quizScore = 0; quizFinished = false; selectedAnswer = null; answerChecked = false"
+                class="px-8 py-3 bg-cyber-cyan text-cyber-950 font-bold rounded-xl hover:bg-cyber-cyan/90 transition-all shadow-lg shadow-cyber-cyan/15">
+          <i class="fa-solid fa-play"></i> Commencer le Quiz
+        </button>
+      </div>
+
+      <!-- Active Quiz Step -->
+      <div x-show="quizStarted && !quizFinished" class="bg-cyber-900 border border-cyber-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <!-- Progress bar -->
+        <div class="flex justify-between items-center border-b border-cyber-800 pb-4">
+          <span class="text-xs font-semibold text-slate-400" x-text="`Question ${quizStep + 1} sur ${quizQuestions.length}`"></span>
+          <div class="w-1/3 bg-cyber-950 h-2 rounded-full overflow-hidden border border-cyber-800">
+            <div class="bg-cyber-cyan h-full transition-all duration-300" :style="`width: ${((quizStep + 1) / quizQuestions.length) * 100}%`"></div>
+          </div>
+        </div>
+
+        <!-- Question Text -->
+        <div>
+          <span class="text-[10px] uppercase tracking-wider font-bold text-cyber-cyan">Scénario d'intrusion</span>
+          <h3 class="text-base sm:text-lg font-bold text-slate-100 mt-1 leading-relaxed" x-text="quizQuestions[quizStep].q"></h3>
+        </div>
+
+        <!-- Options list -->
+        <div class="space-y-3">
+          <template x-for="opt in quizQuestions[quizStep].options" :key="opt.id">
+            <button @click="if(!answerChecked) selectedAnswer = opt.id"
+                    :disabled="answerChecked"
+                    :class="[
+                      selectedAnswer === opt.id ? 'border-cyber-cyan bg-cyber-cyan/5 text-white' : 'border-cyber-800 bg-cyber-950 text-slate-300 hover:border-slate-500',
+                      answerChecked && opt.id === quizQuestions[quizStep].correct ? 'border-cyber-emerald bg-cyber-emerald/10 text-white' : '',
+                      answerChecked && selectedAnswer === opt.id && selectedAnswer !== quizQuestions[quizStep].correct ? 'border-red-500 bg-red-500/10 text-white' : ''
+                    ]"
+                    class="w-full text-left p-4 rounded-xl border transition-all flex items-start gap-3">
+              <span class="w-6 h-6 rounded-lg flex items-center justify-center bg-cyber-800 text-xs font-bold shrink-0"
+                    :class="[
+                      selectedAnswer === opt.id ? 'bg-cyber-cyan text-cyber-950' : '',
+                      answerChecked && opt.id === quizQuestions[quizStep].correct ? 'bg-cyber-emerald text-cyber-950' : '',
+                      answerChecked && selectedAnswer === opt.id && selectedAnswer !== quizQuestions[quizStep].correct ? 'bg-red-500 text-white' : ''
+                    ]"
+                    x-text="opt.id"></span>
+              <span class="text-sm font-medium leading-relaxed" x-text="opt.text"></span>
+            </button>
+          </template>
+        </div>
+
+        <!-- Check Answer button / Explanation -->
+        <div class="pt-4 border-t border-cyber-800 space-y-4">
+          <!-- Real-time Feedback -->
+          <div x-show="answerChecked" class="p-4 rounded-xl bg-cyber-950 border border-cyber-800 space-y-2">
+            <div class="flex items-center gap-2">
+              <template x-if="selectedAnswer === quizQuestions[quizStep].correct">
+                <span class="text-cyber-emerald font-bold text-sm flex items-center gap-1">
+                  <i class="fa-solid fa-circle-check"></i> Réponse Correcte !
+                </span>
+              </template>
+              <template x-if="selectedAnswer !== quizQuestions[quizStep].correct">
+                <span class="text-red-500 font-bold text-sm flex items-center gap-1">
+                  <i class="fa-solid fa-circle-xmark"></i> Réponse Incorrecte
+                </span>
+              </template>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed" x-text="quizQuestions[quizStep].explain"></p>
+          </div>
+
+          <div class="flex justify-end">
+            <!-- Action Button -->
+            <template x-if="!answerChecked">
+              <button @click="if (selectedAnswer !== null) { answerChecked = true; if(selectedAnswer === quizQuestions[quizStep].correct) quizScore++ }"
+                      :disabled="selectedAnswer === null"
+                      :class="selectedAnswer !== null ? 'bg-cyber-cyan text-cyber-950 hover:bg-cyber-cyan/90 cursor-pointer' : 'bg-cyber-800 text-slate-500 cursor-not-allowed'"
+                      class="px-6 py-2.5 rounded-xl text-xs font-bold transition-all">
+                Vérifier la réponse
+              </button>
+            </template>
+            
+            <template x-if="answerChecked">
+              <button @click="
+                        if (quizStep < quizQuestions.length - 1) {
+                          quizStep++;
+                          selectedAnswer = null;
+                          answerChecked = false;
+                        } else {
+                          quizFinished = true;
+                        }
+                      "
+                      class="px-6 py-2.5 bg-cyber-cyan text-cyber-950 rounded-xl text-xs font-bold hover:bg-cyber-cyan/90 transition-all flex items-center gap-1">
+                <span x-text="quizStep === quizQuestions.length - 1 ? 'Voir mes résultats' : 'Question suivante'"></span>
+                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+              </button>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Finished Screen -->
+      <div x-show="quizFinished" class="bg-cyber-900 border border-cyber-800 rounded-2xl p-8 text-center space-y-6 shadow-2xl">
+        <div class="w-20 h-20 mx-auto rounded-full flex items-center justify-center border-2 shadow-lg"
+             :class="[
+               quizScore >= 4 ? 'border-cyber-emerald bg-cyber-emerald/10 text-cyber-emerald' : 
+               quizScore >= 2 ? 'border-amber-400 bg-amber-400/10 text-amber-400' : 
+               'border-red-500 bg-red-500/10 text-red-500'
+             ]">
+          <i class="fa-solid text-4xl" :class="quizScore >= 4 ? 'fa-award' : 'fa-shield-halved'"></i>
+        </div>
+
+        <div>
+          <h2 class="text-2xl font-bold text-slate-100">Quiz Terminé !</h2>
+          <div class="mt-2 text-sm text-slate-400">
+            Votre score : <span class="text-lg font-bold text-white" x-text="`${quizScore} / ${quizQuestions.length}`"></span>
+          </div>
+        </div>
+
+        <!-- Rank Evaluation -->
+        <div class="p-4 rounded-xl bg-cyber-950 border border-cyber-800 max-w-md mx-auto">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Niveau obtenu</span>
+          <div class="text-base font-bold text-cyber-cyan mt-1" 
+               x-text="quizScore === 5 ? '🎯 Expert suprême de MITRE ATT&CK (SOC Level 3)' : 
+                       quizScore >= 4 ? '🛡️ Threat Hunter chevronné (SOC Level 2)' : 
+                       quizScore >= 2 ? '🔍 Analyste SOC Junior (SOC Level 1)' : 
+                       '🐣 Recrue en cybersécurité (Novice)'"></div>
+          <p class="text-xs text-slate-300 mt-2 leading-relaxed"
+             x-text="quizScore === 5 ? 'Félicitations ! Vous possédez une maîtrise parfaite des techniques de contournement de défenses, de déplacement latéral et d\'impact des cyber-adversaires.' : 
+                     quizScore >= 4 ? 'Excellent travail. Vos bases de détection sont très solides. Vous comprenez parfaitement la chaîne d\'action des attaquants.' : 
+                     quizScore >= 2 ? 'Pas mal ! Vous comprenez les grandes lignes de l\'intrusion informatique, mais une révision des techniques détaillées affinera votre détection.' : 
+                     'Ne vous découragez pas. Prenez le temps d\'explorer l\'Encyclopédie et la Carte Mentale de notre outil pour assimiler l\'ensemble des 14 étapes de l\'attaque.'"></p>
+        </div>
+
+        <div class="flex justify-center gap-4">
+          <button @click="currentTab = 'mindmap'"
+                  class="px-5 py-2.5 border border-cyber-800 hover:border-slate-400 rounded-xl text-xs font-semibold transition-all">
+            Retour à la carte mentale
+          </button>
+          <button @click="quizStarted = true; quizStep = 0; quizScore = 0; quizFinished = false; selectedAnswer = null; answerChecked = false"
+                  class="px-5 py-2.5 bg-cyber-cyan text-cyber-950 rounded-xl text-xs font-bold hover:bg-cyber-cyan/90 transition-all shadow-md shadow-cyber-cyan/10">
+            Recommencer le quiz
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Survival Guide & Glossary -->
+    <div x-show="currentTab === 'survival'" x-transition class="space-y-8">
+      
+      <!-- General Concept Presentation -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div class="bg-cyber-900 border border-cyber-800 p-6 sm:p-8 rounded-2xl shadow-xl space-y-4">
+          <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+            <i class="fa-solid fa-circle-question text-cyber-cyan"></i> Pourquoi utiliser MITRE ATT&CK ?
+          </h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Avant l'arrivée de MITRE ATT&CK en 2013, la sécurité informatique mesurait principalement les intrusions par des indicateurs de compromission simples (IOCs) comme des adresses IP suspectes ou des hashs de fichiers malveillants (la base de la Pyramide de la Douleur ou <em>Pyramid of Pain</em>).
+          </p>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Cependant, un attaquant peut modifier son IP ou le hash de son malware en une seconde. En revanche, changer sa <strong>manière d'agir (ses techniques et procédures, comme l'usage de scripts d'extraction LSASS)</strong> est extrêmement coûteux et difficile pour lui. En nous concentrant sur les techniques listées par MITRE, nous forçons les attaquants à repenser entièrement leur ingénierie.
+          </p>
+          
+          <div class="p-4 bg-cyber-950 rounded-xl border border-cyber-800/60 mt-4">
+            <h4 class="text-xs uppercase tracking-wider font-semibold text-cyber-cyan flex items-center gap-1.5">
+              <i class="fa-solid fa-chart-line"></i> Les cas d'usage clés en entreprise
+            </h4>
+            <ul class="text-xs text-slate-300 space-y-2 mt-2 list-disc pl-4">
+              <li><strong>Évaluation des outils (EDR/SIEM)</strong> : Permet de tester si vos logiciels détectent réellement des techniques comme l'injection de processus.</li>
+              <li><strong>Threat Intelligence</strong> : Savoir quels groupes d'attaquants (ex. APT29, Lazarus) ciblent votre secteur et quelles techniques ils privilégient.</li>
+              <li><strong>Exercices d'intrusion (Red Team / Blue Team)</strong> : Structurer et standardiser les scénarios de simulation d'attaque.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-cyber-900 border border-cyber-800 p-6 sm:p-8 rounded-2xl shadow-xl space-y-4">
+          <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2">
+            <i class="fa-solid fa-shield-halved text-cyber-cyan"></i> La Pyramide de la Douleur (Pyramid of Pain)
+          </h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Ce concept fondamental modélise la difficulté pour un attaquant de contourner nos contrôles de sécurité :
+          </p>
+          
+          <!-- Visual representation of the Pyramid of Pain -->
+          <div class="space-y-1.5 mt-4 text-xs font-semibold">
+            <div class="w-full bg-red-600/35 border border-red-500 text-center py-1 rounded text-red-100" title="Très difficile pour l'attaquant de changer ses comportements">
+              🔺 Tactiques, Techniques et Procédures (TTP) — Extrêmement Difficile
+            </div>
+            <div class="w-11/12 mx-auto bg-orange-600/35 border border-orange-500 text-center py-1 rounded text-orange-100" title="Remplacer les outils de hacking prend du temps">
+              🛠️ Outils (Tools) — Difficile
+            </div>
+            <div class="w-10/12 mx-auto bg-amber-500/25 border border-amber-500 text-center py-1 rounded text-amber-200" title="Changer un nom de domaine">
+              🌐 Noms de domaine — Ennuyeux
+            </div>
+            <div class="w-9/12 mx-auto bg-yellow-500/20 border border-yellow-500 text-center py-1 rounded text-yellow-200" title="Changer l'adresse de destination">
+              🖥️ Adresses IP / Hôtes — Simple
+            </div>
+            <div class="w-8/12 mx-auto bg-emerald-600/20 border border-cyber-emerald text-center py-1 rounded text-emerald-200" title="Changer d'un octet le fichier pour changer son condensat">
+              🔑 Valeurs de Hash — Facile
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mt-2 italic text-center">
+            Le framework MITRE ATT&CK cible le sommet de la pyramide (les TTP), là où la défense fait le plus souffrir l'adversaire.
+          </p>
+        </div>
+      </div>
+
+      <!-- Cybersecurity Glossary (Trilingue/Éducatif) -->
+      <div class="bg-cyber-900 border border-cyber-800 p-6 sm:p-8 rounded-2xl shadow-xl space-y-6">
+        <h3 class="text-lg font-bold text-slate-100 flex items-center gap-2 border-b border-cyber-800 pb-4">
+          <i class="fa-solid fa-graduation-cap text-cyber-cyan"></i> Lexique & Concepts fondamentaux du Défenseur
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-4">
+            <div>
+              <span class="text-sm font-bold text-cyber-cyan">APT (Advanced Persistent Threat)</span>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Groupe d'attaquants hautement qualifié, souvent financé par un État, qui mène des campagnes de cyber-espionnage sophistiquées et de longue durée (ex: APT29 en Russie, Lazarus en Corée du Nord).
+              </p>
+            </div>
+            <div>
+              <span class="text-sm font-bold text-cyber-cyan">EDR (Endpoint Detection and Response)</span>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Logiciel de sécurité installé sur les serveurs et ordinateurs de l'entreprise. Contrairement à un simple antivirus, il enregistre les comportements système en continu pour détecter des activités suspectes et bloquer les attaques complexes.
+              </p>
+            </div>
+            <div>
+              <span class="text-sm font-bold text-cyber-cyan">SIEM (Security Information and Event Management)</span>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Plateforme centrale qui collecte, agrège et analyse en temps réel les fichiers journaux (logs) de sécurité provenant de l'ensemble du réseau (antivirus, routeurs, serveurs de messagerie).
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <span class="text-sm font-bold text-cyber-cyan">IOC (Indicateur de Compromission)</span>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Preuve numérique indiquant qu'un système a probablement été infecté. Exemples : une adresse IP de serveur de commande C2, un hash de fichier malveillant, un chemin d'accès de clé de registre.
+              </p>
+            </div>
+            <div>
+              <span class="text-sm font-bold text-cyber-cyan">Zéro-Day (Vulnérabilité Jour Zéro)</span>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Faille de sécurité logicielle qui est inconnue de l'éditeur ou pour laquelle aucun correctif n'existe encore. Les attaquants en raffolent car elles garantissent un passage à travers les défenses.
+              </p>
+            </div>
+            <div>
+              <span class="text-sm font-bold text-cyber-cyan">SOC (Security Operations Center)</span>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Le centre opérationnel où des analystes de sécurité surveillent l'ensemble du système d'information de l'entreprise 24h/24 pour détecter, qualifier et contrer les alertes d'attaques.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-cyber-800 bg-cyber-950 py-8 text-center text-xs text-slate-500 mt-12">
+    <div class="max-w-7xl mx-auto px-4 space-y-2">
+      <p class="font-semibold text-slate-400">© 2026 MITRE ATT&CK Explorer &amp; Mind Map. Conçu pour l'apprentissage et la formation en cybersécurité.</p>
+      <p>MITRE ATT&CK® est une marque déposée de The MITRE Corporation. Les techniques et tactiques sont basées sur le référentiel officiel libre.</p>
+    </div>
+  </footer>
+
+</body>
+</html>
